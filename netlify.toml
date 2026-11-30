@@ -81,3 +81,9 @@
   from = "/auth/*"
   to = "https://app.pmmastery.app/auth/:splat"
   status = 301
+
+# /pricing has no page of its own; send it to the homepage pricing section (Nov 2026).
+[[redirects]]
+  from = "/pricing"
+  to = "/#pricing"
+  status = 301
