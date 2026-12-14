@@ -77,6 +77,13 @@
   to = "https://app.pmmastery.app/try"
   status = 301
 
+# Short links for Facebook posts (Dec 2026). 302 on purpose: these are tracking links, not pages.
+[[redirects]]
+  from = "/fb/:campaign"
+  to = "https://app.pmmastery.app/try?utm_source=facebook&utm_medium=social&utm_campaign=:campaign"
+  status = 302
+  force = true
+
 [[redirects]]
   from = "/auth/*"
   to = "https://app.pmmastery.app/auth/:splat"
