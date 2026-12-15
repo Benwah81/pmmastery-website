@@ -184,8 +184,8 @@
                         </div>
 
                         <p style="margin-top: 20px;">
-                            <a href="/PM_Mastery_2026_PMP_Cheat_Sheet.pdf" download style="color: #8A6A2E; text-decoration: none; font-weight: 600;">
-                                <i class="fas fa-download"></i> Download directly if email doesn't arrive <i class="fas fa-arrow-right"></i>
+                            <a href="/PM_Mastery_2026_PMP_Cheat_Sheet.pdf" target="_blank" rel="noopener" style="color: #8A6A2E; text-decoration: none; font-weight: 600;">
+                                <i class="fas fa-download"></i> Or open the PDF now <i class="fas fa-arrow-right"></i>
                             </a>
                         </p>
                     </div>
@@ -305,8 +305,6 @@
         .then(() => {
             document.getElementById('downloadForm').style.display = 'none';
             document.getElementById('successMessage').style.display = 'block';
-            // Auto-start download
-            window.open('/PM_Mastery_2026_PMP_Cheat_Sheet.pdf', '_blank');
             // Track conversion
             if (typeof gtag !== 'undefined') {
                 gtag('event', 'cheatsheet_download', { event_category: 'lead_magnet' });
