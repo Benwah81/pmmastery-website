@@ -127,3 +127,34 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     })();
 });
+
+// Phone sticky bar: try 3 questions. Skipped on wide screens, on the practice test
+// page and on any page with <body class="no-try-bar">.
+document.addEventListener('DOMContentLoaded', function () {
+    var path = window.location.pathname;
+    if (window.innerWidth >= 768) return;
+    if (path.indexOf('/pmp-practice-test') === 0) return;
+    if (document.body.classList.contains('no-try-bar')) return;
+
+    var isHome = path === '/' || path === '/index.html';
+    var slug = isHome ? 'home' : path.replace(/\//g, '-').replace(/^-+|-+$/g, '');
+
+    var bar = document.createElement('a');
+    bar.className = 'try-bar';
+    bar.href = 'https://app.pmmastery.app/try?utm_source=site&utm_medium=sticky-bar&utm_campaign=' + slug;
+    bar.textContent = 'Try 3 free PMP questions · no signup';
+    if (isHome) bar.classList.add('try-bar-hidden');
+    document.body.appendChild(bar);
+    document.body.style.paddingBottom = bar.offsetHeight + 'px';
+
+    // Homepage: stay out of the way until the hero has scrolled past.
+    if (isHome) {
+        var hero = document.querySelector('.ink-hero');
+        var toggle = function () {
+            var past = hero ? hero.getBoundingClientRect().bottom <= 0 : window.pageYOffset > 600;
+            bar.classList.toggle('try-bar-hidden', !past);
+        };
+        window.addEventListener('scroll', toggle, { passive: true });
+        toggle();
+    }
+});
