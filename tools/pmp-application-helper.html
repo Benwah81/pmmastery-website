@@ -333,7 +333,7 @@
 
                 <div id="worksheetSuccess" style="display:none">
                     <h3>Check your inbox!</h3>
-                    <p>Your worksheet is on its way, and it should open in a new tab now.</p>
+                    <p>Your worksheet is on its way. It can take a minute or two. If you don't see it, check your spam folder.</p>
                 </div>
             </div>
         </div>
@@ -467,7 +467,6 @@
       .then(() => {
         form.style.display = 'none';
         document.getElementById('worksheetSuccess').style.display = 'block';
-        window.open('/PM_Mastery_PMP_Application_Worksheet.pdf', '_blank');
         if (typeof gtag !== 'undefined') gtag('event', 'app_worksheet_download', { event_category: 'lead_magnet' });
         if (window.posthog && posthog.capture) posthog.capture('app_worksheet_download');
       })
