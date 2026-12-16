@@ -224,7 +224,7 @@ async function handle(event, context) {
           </div>
 
           <div style="padding: 0 10px; color: #333; line-height: 1.7;">
-            <p>Thanks for subscribing! As a welcome gift, here's our free 2-page PMP cheat sheet:</p>
+            <p>Thanks for subscribing! As a welcome gift, here's our free 4-page PMP cheat sheet:</p>
           </div>
 
           <div style="text-align: center; margin: 24px 0;">
