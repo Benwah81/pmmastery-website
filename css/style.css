@@ -869,10 +869,12 @@ img {
 }
 
 .faq-answer {
-    max-height: 0;
-    overflow: hidden;
-    transition: all 0.3s ease;
+    padding: 0 var(--spacing-md) var(--spacing-md);
 }
+
+/* FAQ answers on /facts and the case study simulator are always open. */
+.faq-question { cursor: default; }
+.faq-question i { display: none; }
 
 .faq-item.active .faq-answer {
     max-height: 500px;
