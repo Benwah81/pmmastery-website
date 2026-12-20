@@ -700,6 +700,9 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
         var confirmBtn = document.getElementById('pt-confirm');
         var started = false;
         var graded = false;
+        var retryMode = false;
+        var retrySet = [];
+        var missed = [];
 
         function track(name, params) {
             try { if (typeof gtag === 'function') gtag('event', name, params); } catch (e) {}
@@ -709,12 +712,19 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
             var r = form.querySelector('input[name="q' + n + '"]:checked');
             return r ? r.value : null;
         }
+        function scope() {
+            if (retryMode) return retrySet;
+            var all = [];
+            for (var i = 1; i <= TOTAL; i++) all.push(i);
+            return all;
+        }
         function answered() {
             var c = 0;
-            for (var i = 1; i <= TOTAL; i++) if (picked(i)) c++;
+            scope().forEach(function (n) { if (picked(n)) c++; });
             return c;
         }
-        function updateCount() { countEl.textContent = answered() + ' of ' + TOTAL + ' answered'; }
+        function updateCount() { countEl.textContent = answered() + ' of ' + scope().length + ' answered'; }
+        function plural(n) { return n === 1 ? 'question' : 'questions'; }
         function el(tag, cls, text) {
             var e = document.createElement(tag);
             if (cls) e.className = cls;
@@ -734,19 +744,21 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
 
         submitBtn.addEventListener('click', function () {
             if (graded) return;
-            var blank = TOTAL - answered();
+            var blank = scope().length - answered();
             if (blank > 0) {
                 blankText.textContent = 'You left ' + blank + ' blank; they count as wrong. Submit anyway?';
                 blankEl.hidden = false;
                 return;
             }
-            grade();
+            finish();
         });
-        confirmBtn.addEventListener('click', function () { if (!graded) grade(); });
+        confirmBtn.addEventListener('click', function () { if (!graded) finish(); });
+        function finish() { if (retryMode) gradeRetry(); else grade(); }
 
         function grade() {
             graded = true;
             blankEl.hidden = true;
+            missed = [];
             var tally = { people: [0, 0], process: [0, 0], business_environment: [0, 0] };
             var total = 0, caseRight = 0;
             KEY.forEach(function (k) {
@@ -754,6 +766,7 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
                 var fs = document.getElementById('pt-q' + n);
                 tally[k.domain][1]++;
                 if (ok) { tally[k.domain][0]++; total++; if (n > 20) caseRight++; }
+                else if (chosen) missed.push(n);
                 fs.classList.add('pt-done', ok ? 'pt-right' : 'pt-wrong');
                 var mark = el('span', 'pt-mark');
                 mark.setAttribute('aria-label', ok ? 'Correct' : 'Incorrect');
@@ -813,10 +826,10 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
             cta.appendChild(links);
             resultsEl.appendChild(cta);
 
-            var retake = el('button', 'pt-btn pt-btn-ghost', 'Retake');
-            retake.type = 'button';
-            retake.addEventListener('click', reset);
-            resultsEl.appendChild(retake);
+            var actions = el('div', '');
+            actions.id = 'pt-actions';
+            resultsEl.appendChild(actions);
+            renderActions(null);
 
             resultsEl.hidden = false;
             submitBtn.disabled = true;
@@ -825,8 +838,109 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
             resultsEl.focus({ preventScroll: true });
         }
 
+        // Summary line (after a retry), the retry button for whatever is still
+        // missed, and Retake. Rebuilt after the first grade and after each retry.
+        function renderActions(summary) {
+            var actions = document.getElementById('pt-actions');
+            actions.textContent = '';
+            if (summary) actions.appendChild(el('p', 'pt-weak', summary));
+            if (missed.length) {
+                var retry = el('button', 'pt-btn pt-btn-primary', 'Retry ' + missed.length + ' missed ' + plural(missed.length));
+                retry.type = 'button';
+                retry.id = 'pt-retry';
+                retry.style.margin = '0 12px 12px 0';
+                retry.addEventListener('click', startRetry);
+                actions.appendChild(retry);
+            }
+            var retake = el('button', 'pt-btn pt-btn-ghost', 'Retake');
+            retake.type = 'button';
+            retake.addEventListener('click', reset);
+            actions.appendChild(retake);
+        }
+
+        function clearQuestion(fs) {
+            fs.classList.remove('pt-done', 'pt-right', 'pt-wrong');
+            var m = fs.querySelector('.pt-mark'); if (m) m.remove();
+            var x = fs.querySelector('.pt-expl'); if (x) x.remove();
+            Array.prototype.forEach.call(fs.querySelectorAll('.pt-key'), function (o) { o.classList.remove('pt-key'); });
+            Array.prototype.forEach.call(fs.querySelectorAll('input[type="radio"]'), function (i) { i.checked = false; i.disabled = false; });
+        }
+
+        // Show only the retry questions (all = false) or everything (all = true).
+        // The scenario stays on the page whenever a case question is in the retry.
+        function showOnly(all) {
+            var p1 = false, p2 = false;
+            Array.prototype.forEach.call(form.querySelectorAll('.pt-q'), function (fs) {
+                var n = parseInt(fs.getAttribute('data-n'), 10);
+                var show = all || retrySet.indexOf(n) !== -1;
+                fs.hidden = !show;
+                if (show) { if (n > 20) p2 = true; else p1 = true; }
+            });
+            document.getElementById('pt-part1').hidden = !p1;
+            document.getElementById('pt-part2').hidden = !p2;
+            form.querySelector('.pt-scenario').hidden = !p2;
+        }
+
+        // Retry missed: only the questions answered wrong come back. The first
+        // score in the results box is left alone and nothing is sent anywhere.
+        function startRetry() {
+            if (!missed.length) return;
+            retrySet = missed.slice();
+            retryMode = true;
+            graded = false;
+            retrySet.forEach(function (n) { clearQuestion(document.getElementById('pt-q' + n)); });
+            showOnly(false);
+            resultsEl.hidden = true;
+            blankEl.hidden = true;
+            submitBtn.disabled = false;
+            updateCount();
+            track('practice_test_retry_missed', { missed: retrySet.length, location: 'practice_test' });
+            var first = retrySet[0] > 20 ? document.getElementById('pt-part2') : document.getElementById('pt-q' + retrySet[0]);
+            first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function gradeRetry() {
+            graded = true;
+            blankEl.hidden = true;
+            var right = 0, still = [];
+            KEY.forEach(function (k) {
+                var n = k.number;
+                if (retrySet.indexOf(n) === -1) return;
+                var chosen = picked(n), ok = chosen === k.correct;
+                var fs = document.getElementById('pt-q' + n);
+                if (ok) right++; else still.push(n);
+                fs.classList.add('pt-done', ok ? 'pt-right' : 'pt-wrong');
+                var mark = el('span', 'pt-mark');
+                mark.setAttribute('aria-label', ok ? 'Correct' : 'Incorrect');
+                mark.innerHTML = ok ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-xmark"></i>';
+                fs.querySelector('legend').appendChild(mark);
+                var keyOpt = document.getElementById('q' + n + '-' + k.correct);
+                if (keyOpt) keyOpt.closest('.pt-opt').classList.add('pt-key');
+                var box = el('div', 'pt-expl');
+                box.appendChild(el('p', 'pt-ans', chosen ? (ok ? 'Correct. The answer is ' + k.correct + '.' : 'Incorrect. You chose ' + chosen + '. The answer is ' + k.correct + '.') : 'Not answered. The answer is ' + k.correct + '.'));
+                k.explanation.split('\n\n').forEach(function (para) { box.appendChild(el('p', '', para)); });
+                fs.appendChild(box);
+                Array.prototype.forEach.call(fs.querySelectorAll('input'), function (i) { i.disabled = true; });
+            });
+            var tried = retrySet.length;
+            missed = still;
+            retryMode = false;
+            retrySet = [];
+            showOnly(true);
+            renderActions('Retry: ' + right + ' of ' + tried + ' missed ' + plural(tried) + ' correct. Your first score stays as it was.');
+            resultsEl.hidden = false;
+            submitBtn.disabled = true;
+            updateCount();
+            resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            resultsEl.focus({ preventScroll: true });
+        }
+
         function reset() {
             graded = false;
+            retryMode = false;
+            retrySet = [];
+            missed = [];
+            showOnly(true);
             Array.prototype.forEach.call(form.querySelectorAll('input[type="radio"]'), function (i) { i.checked = false; i.disabled = false; });
             Array.prototype.forEach.call(form.querySelectorAll('.pt-q'), function (fs) {
                 fs.classList.remove('pt-done', 'pt-right', 'pt-wrong');
