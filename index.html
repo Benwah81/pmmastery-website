@@ -739,9 +739,13 @@
     <script>
     // Exit-intent popup
     let exitShown = false;
+    let demoPlayed = false;
+    const exitDemoVideo = document.querySelector('.demo-box video');
+    if (exitDemoVideo) exitDemoVideo.addEventListener('play', function() { demoPlayed = true; }, { once: true });
     function showExitPopup() {
         if (exitShown) return;
         if (sessionStorage.getItem('pm_exit_dismissed')) return;
+        if (exitDemoVideo && !exitDemoVideo.paused && !exitDemoVideo.ended) return;
         exitShown = true;
         document.getElementById('exitPopup').style.display = 'flex';
         if (typeof gtag !== 'undefined') gtag('event', 'exit_popup_shown', {event_category: 'lead_magnet'});
@@ -766,7 +770,7 @@
         if (e.clientY < 5 && e.relatedTarget === null) showExitPopup();
     });
     // Also trigger after 45 seconds on page (mobile fallback)
-    setTimeout(function() { if (!exitShown && !sessionStorage.getItem('pm_exit_dismissed')) showExitPopup(); }, 45000);
+    setTimeout(function() { if (!demoPlayed && !exitShown && !sessionStorage.getItem('pm_exit_dismissed')) showExitPopup(); }, 45000);
     </script>
 
     <!-- GA Event Tracking -->
