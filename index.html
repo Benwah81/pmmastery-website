@@ -401,12 +401,13 @@
         <div class="wrap row demo-row">
             <div class="demo-copy stack">
                 <div class="eyebrow">See it work</div>
-                <h2 class="h2">A full study session in 45 seconds</h2>
-                <p class="lede">From your dashboard to a real 2026 question, the AI coach's explanation, and your readiness report.</p>
+                <h2 class="h2">See the app in 75 seconds</h2>
+                <p class="lede">Practice questions, the AI Coach, case studies, full mock exams and your readiness report.</p>
+                <p class="lede">Want the full tour? <a href="https://youtu.be/o1EQ4r8z05E" target="_blank" rel="noopener" style="text-decoration: underline;">Watch the 5-minute walkthrough</a>.</p>
             </div>
             <div class="demo-media">
                 <div class="demo-box">
-                    <video src="images/screenshots/premium/pm-mastery-demo-voiced.mp4" poster="images/screenshots/premium/demo-poster.webp" controls playsinline preload="none" aria-label="45-second PM Mastery demo with voiceover"></video>
+                    <video src="images/screenshots/premium/pm-mastery-app-tour-75s.mp4" poster="images/screenshots/premium/app-tour-poster.webp" controls playsinline preload="none" aria-label="75-second PM Mastery app tour with voiceover and captions"></video>
                 </div>
             </div>
         </div>
@@ -815,7 +816,26 @@
                 event_label: document.title
             });
         }
+
+        // Track full walkthrough clicks
+        if (href.includes('youtu.be/o1EQ4r8z05E')) {
+            if (typeof gtag !== 'undefined') gtag('event', 'full_tour_click', { event_category: 'engagement' });
+            if (typeof posthog !== 'undefined') posthog.capture('full_tour_click');
+        }
     });
+
+    // Track demo video play and completion, once each per page load
+    const demoVideo = document.querySelector('.demo-box video');
+    if (demoVideo) {
+        demoVideo.addEventListener('play', function() {
+            if (typeof gtag !== 'undefined') gtag('event', 'demo_video_play', { event_category: 'engagement' });
+            if (typeof posthog !== 'undefined') posthog.capture('demo_video_play');
+        }, { once: true });
+        demoVideo.addEventListener('ended', function() {
+            if (typeof gtag !== 'undefined') gtag('event', 'demo_video_complete', { event_category: 'engagement' });
+            if (typeof posthog !== 'undefined') posthog.capture('demo_video_complete');
+        }, { once: true });
+    }
 
     // Track pricing section visibility
     if (document.getElementById('pricing')) {
